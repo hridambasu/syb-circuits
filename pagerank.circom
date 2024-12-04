@@ -1,95 +1,94 @@
 pragma circom 2.1.4;
 
 // PageRank Iteration Circuit
-// Optimized with fixed-point arithmetic, sparse matrix representation, and normalization.
-
 template PageRank(N, MAX_EDGES, PRECISION) {
-    // Parameters:
-    // N: Number of nodes
-    // MAX_EDGES: Maximum number of edges (sparse graph optimization)
-    // PRECISION: Fixed-point precision (e.g., 10^6)
-
     // Inputs
-    signal input edgeStart[MAX_EDGES]; // Start nodes of edges
-    signal input edgeEnd[MAX_EDGES];   // End nodes of edges
-    signal input edgeWeight[MAX_EDGES]; // Weights for each edge (row-normalized)
-    signal input numEdges;              // Actual number of edges
-    signal input prevRank[N];           // Previous rank vector (scaled by PRECISION)
-    signal input dampingFactor;         // Damping factor (scaled by PRECISION)
+    signal input edgeStart[MAX_EDGES];    // Start nodes of edges
+    signal input edgeEnd[MAX_EDGES];      // End nodes of edges
+    signal input edgeWeight[MAX_EDGES];   // Weights for each edge
+    signal input numEdges;                // Actual number of edges
+    signal input prevRank[N];             // Previous rank vector
+    signal input dampingFactor;           // Damping factor
 
     // Outputs
-    signal output newRank[N];           // Updated rank vector (scaled by PRECISION)
+    signal output newRank[N];             // Updated rank vector
 
     // Internal signals
     signal intermediateRank[N];
-    signal rankSum;                     // Sum of all ranks for normalization
+    signal rankSum;
+
+    // Temporary signals
+    signal contrib[MAX_EDGES];  // Precompute contributions for each edge
+    signal dampenedRank[N];
+    signal baseRank[N];
 
     // Initialize intermediateRank to zero
     for (var i = 0; i < N; i++) {
         intermediateRank[i] <== 0;
     }
 
-    // Sparse Matrix Multiplication: Calculate intermediateRank
+    // Precompute the contributions for each edge
+    for (var i = 0; i < MAX_EDGES; i++) {
+        contrib[i] <== 0; // Initialize contributions to 0
+    }
+
+    // Now compute contributions for each edge using the edge data
+    for (var i = 0; i < numEdges; i++) {
+        contrib[i] <== edgeWeight[i] * prevRank[edgeStart[i]] / PRECISION;
+    }
+
+    // Sparse Matrix Multiplication (Using precomputed contributions)
     for (var i = 0; i < MAX_EDGES; i++) {
         if (i < numEdges) {
-            signal contrib;
-            contrib <== edgeWeight[i] * prevRank[edgeStart[i]] / PRECISION;
-            intermediateRank[edgeEnd[i]] += contrib;
+            intermediateRank[edgeEnd[i]] <== intermediateRank[edgeEnd[i]] + contrib[i];
         }
     }
 
     // Compute rankSum for normalization
     rankSum <== 0;
     for (var i = 0; i < N; i++) {
-        rankSum += intermediateRank[i];
+        rankSum <== rankSum + intermediateRank[i];
     }
 
-    // Compute new ranks with damping factor and normalization
+    // Compute new ranks with damping
     for (var i = 0; i < N; i++) {
-        // Dampened rank calculation:
-        // newRank[i] = alpha * intermediateRank[i] + (1 - alpha) * (1 / N)
-        signal dampenedRank;
-        dampenedRank <== (dampingFactor * intermediateRank[i]) / PRECISION;
-
-        signal baseRank;
-        baseRank <== ((PRECISION - dampingFactor) * (PRECISION / N)) / PRECISION;
-
-        newRank[i] <== dampenedRank + baseRank;
+        dampenedRank[i] <== (dampingFactor * intermediateRank[i]) / PRECISION;
+        baseRank[i] <== ((PRECISION - dampingFactor) * (PRECISION / N)) / PRECISION;
+        newRank[i] <== dampenedRank[i] + baseRank[i];
     }
 }
 
-// Main template to test the PageRank circuit
+// Main template
 template Main {
-    // Parameters
-    const N = 4;               // Number of nodes
-    const MAX_EDGES = 6;       // Maximum number of edges
-    const PRECISION = 1000000; // Fixed-point precision (10^6)
+    // Instantiate the PageRank circuit with specific constants
+    component pr = PageRank(4, 6, 1000000); // Replace 4, 6, and 1000000 with your parameters
 
     // Inputs
-    signal input edgeStart[MAX_EDGES];
-    signal input edgeEnd[MAX_EDGES];
-    signal input edgeWeight[MAX_EDGES];
+    signal input edgeStart[6];
+    signal input edgeEnd[6];
+    signal input edgeWeight[6];
     signal input numEdges;
-    signal input prevRank[N];
+    signal input prevRank[4];
     signal input dampingFactor;
 
     // Outputs
-    signal output newRank[N];
+    signal output newRank[4];
 
-    // Instantiate the PageRank circuit
-    component pr = PageRank(N, MAX_EDGES, PRECISION);
-    for (var i = 0; i < MAX_EDGES; i++) {
+    // Connect inputs and outputs
+    for (var i = 0; i < 6; i++) {
         pr.edgeStart[i] <== edgeStart[i];
         pr.edgeEnd[i] <== edgeEnd[i];
         pr.edgeWeight[i] <== edgeWeight[i];
     }
     pr.numEdges <== numEdges;
-    for (var i = 0; i < N; i++) {
+    for (var i = 0; i < 4; i++) {
         pr.prevRank[i] <== prevRank[i];
     }
     pr.dampingFactor <== dampingFactor;
 
-    for (var i = 0; i < N; i++) {
+    for (var i = 0; i < 4; i++) {
         newRank[i] <== pr.newRank[i];
     }
 }
+
+component main = Main();
