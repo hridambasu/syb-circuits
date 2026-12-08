@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CIRCOM_VERSION: v2.2.2
+
+jobs:
+  test:
+    name: Circuit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install circom
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o "$HOME/.local/bin/circom" \
+            "https://github.com/iden3/circom/releases/download/${CIRCOM_VERSION}/circom-linux-amd64"
+          chmod +x "$HOME/.local/bin/circom"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - run: circom --version
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run compile
+
+  prove:
+    name: Groth16 prove and verify
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install circom
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o "$HOME/.local/bin/circom" \
+            "https://github.com/iden3/circom/releases/download/${CIRCOM_VERSION}/circom-linux-amd64"
+          chmod +x "$HOME/.local/bin/circom"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - run: npm ci
+
+      - name: Cache powers of tau
+        uses: actions/cache@v4
+        with:
+          path: build/ptau
+          key: ptau-hez-16
+
+      - name: Prove and verify the example accounts
+        run: npm run demo
+
+      - name: Prove and verify PageRank on the example web graph
+        run: |
+          npm run setup -- pagerank
+          npm run input -- pagerank examples/web-graph.json --out build/pagerank/input.json
+          npm run prove -- pagerank build/pagerank/input.json
