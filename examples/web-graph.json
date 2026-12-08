@@ -1,0 +1,22 @@
+{
+  "description": "A small website as a directed link graph, for plain PageRank with a uniform teleport vector. contact has no outgoing links (a dangling node) and nothing links to archive.",
+  "directed": true,
+  "nodes": ["home", "about", "contact", "blog", "post-1", "post-2", "post-3", "archive"],
+  "edges": [
+    ["home", "about"],
+    ["home", "blog"],
+    ["home", "contact"],
+    ["about", "home"],
+    ["about", "contact"],
+    ["blog", "home"],
+    ["blog", "post-1"],
+    ["blog", "post-2"],
+    ["blog", "post-3"],
+    ["post-1", "home"],
+    ["post-1", "post-2"],
+    ["post-2", "post-3"],
+    ["post-3", "blog"],
+    ["archive", "blog"],
+    ["archive", "post-1"]
+  ]
+}

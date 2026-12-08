@@ -1,0 +1,15 @@
+node_modules/
+
+# Compiler output, trusted-setup artifacts, witnesses and proofs
+build/
+*.r1cs
+*.sym
+*.wasm
+*.wtns
+*.zkey
+*.ptau
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

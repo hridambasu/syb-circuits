@@ -1,0 +1,56 @@
+{
+  "name": "syb-circuits",
+  "version": "1.0.0",
+  "description": "Circom circuits that prove personalized PageRank / SybilRank trust scores over a private, committed social graph",
+  "keywords": [
+    "circom",
+    "zero-knowledge",
+    "zk-snark",
+    "groth16",
+    "sybil-resistance",
+    "pagerank",
+    "sybilrank",
+    "poseidon"
+  ],
+  "author": "Hridam Basu",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hridambasu/syb-circuits.git"
+  },
+  "homepage": "https://github.com/hridambasu/syb-circuits#readme",
+  "bugs": {
+    "url": "https://github.com/hridambasu/syb-circuits/issues"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "circuits",
+    "src"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "compile": "bash scripts/compile.sh",
+    "input": "node scripts/make-input.js",
+    "setup": "bash scripts/setup.sh",
+    "prove": "bash scripts/prove.sh",
+    "demo": "bash scripts/demo.sh",
+    "clean": "rm -rf build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "circomlib": "^2.0.5",
+    "circomlibjs": "^0.1.7"
+  },
+  "devDependencies": {
+    "circom_tester": "^0.0.24",
+    "prettier": "^3.10.2",
+    "snarkjs": "^0.7.6"
+  }
+}
